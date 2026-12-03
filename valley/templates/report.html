@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% from 'filters.html' import attendance_filters %}
+{% block title %}{{ t('Chronic absenteeism','Ausentismo crónico') }}{% endblock %}
+{% block crumb %}{{ t('Chronic absenteeism','Ausentismo crónico') }}{% endblock %}
+{% block content %}
+<div class="page-intro"><div><p class="eyebrow">{{ t('ATTENDANCE REPORTING','INFORMES DE ASISTENCIA') }}</p><h1>{{ t('Chronic absenteeism','Ausentismo crónico') }}</h1><p>{{ t('Students who missed at least 10% of enrolled days in the selected period.','Estudiantes que faltaron al menos al 10% de los días inscritos en el período seleccionado.') }}</p></div>
+{% if role == 'admin' %}<a class="button outline" href="{{ url_for('export', campus=campus, month=month, q=q) }}">{{ t('Download CSV','Descargar CSV') }}</a>{% endif %}</div>
+<form class="filters" method="get">
+{{ attendance_filters(t, lang, campus, month, campuses, months) }}
+<label>{{ t('Student ID or campus','ID del estudiante o plantel') }}<input type="search" maxlength="80" name="q" value="{{ q }}" placeholder="VSC-3001"></label>
+<button class="button primary">{{ t('Apply filters','Aplicar filtros') }}</button>
+{% if campus or month or q %}<a class="button" href="{{ url_for('report') }}">{{ t('Reset','Restablecer') }}</a>{% endif %}
+</form>
+<section class="panel"><div class="panel-heading"><h2>{{ t('Student records','Registros estudiantiles') }}</h2><p>{{ rows|length }} {{ t('matching records','registros encontrados') }}</p></div>
+{% if rows %}<div class="table-scroll" tabindex="0" role="region" aria-label="{{ t('Student records','Registros estudiantiles') }}"><table>
+<thead><tr>{% for label in [t('Demo ID','ID de prueba'),t('Campus','Plantel'),t('Grade','Grado'),t('Enrolled days','Días inscritos'),t('Missed days','Días ausentes'),t('Absence rate','Tasa de ausencia')] %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in rows %}<tr><th scope="row">VSC-{{ row.id }}</th><td>{{ row.name }}</td><td>{{ row.grade }}</td><td>{{ row.enrolled }}</td><td>{{ row.missed }}</td><td><span class="badge amber">{{ '%.1f%%'|format(100 * row.missed / row.enrolled) }}</span></td></tr>{% endfor %}</tbody>
+</table></div>{% else %}<p>{{ t('No records match these filters.','Ningún registro coincide con estos filtros.') }}</p>{% endif %}</section>
+{% endblock %}

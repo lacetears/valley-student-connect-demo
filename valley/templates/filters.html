@@ -1,0 +1,10 @@
+{% macro attendance_filters(t, lang, campus, month, campuses, months) %}
+<label>{{ t('Campus','Plantel') }}<select name="campus">
+<option value="">{{ t('All campuses','Todos los planteles') }}</option>
+{% for item in campuses %}<option value="{{ item.id }}" {% if campus == item.id %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+</select></label>
+<label>{{ t('Reporting period','Período del informe') }}<select name="month">
+<option value="">{{ t('Aug 2025 – Jan 2026','Ago 2025 – Ene 2026') }}</option>
+{% for key, names in months.items() %}<option value="{{ key }}" {% if month == key %}selected{% endif %}>{{ names[lang == 'es'] }} {{ key[:4] }}</option>{% endfor %}
+</select></label>
+{% endmacro %}

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Demo access','Acceso de prueba') }}{% endblock %}
+{% block crumb %}{{ t('Demo access','Acceso de prueba') }}{% endblock %}
+{% block content %}
+<div class="page-intro"><div><p class="eyebrow">{{ t('DEMONSTRATION WORKSPACE','ENTORNO DE DEMOSTRACIÓN') }}</p><h1>{{ t('Choose a demo role','Elige un rol de demostración') }}</h1><p>{{ t('Switch roles to try the same workflow from a family or staff perspective.','Cambia de rol para probar el mismo flujo desde la perspectiva de una familia o del personal escolar.') }}</p></div></div>
+<div class="card-grid">
+{% set descriptions = {
+'family': t('Browse resources and submit or track support requests for assigned demo students.','Consulta recursos y envía o sigue solicitudes de apoyo para estudiantes de prueba asignados.'),
+'staff': t('Review chronic absenteeism records and advance support requests.','Revisa registros de ausentismo crónico y actualiza solicitudes de apoyo.'),
+'admin': t('Use staff tools and download the filtered chronic absenteeism report.','Usa las herramientas del personal y descarga el informe filtrado de ausentismo crónico.')} %}
+{% for key in roles %}<article class="panel resource-card"><h2>{{ labels[key] }}</h2><p>{{ descriptions[key] }}</p><form method="post"><input type="hidden" name="next" value="{{ destination }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button {{ 'outline' if key == role else 'primary' }}" name="role" value="{{ key }}" {% if key == role %}disabled{% endif %}>{{ t('Current role','Rol actual') if key == role else t('Select role','Seleccionar rol') }}</button></form></article>{% endfor %}
+</div>
+{% if role %}<form class="guest-form" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button outline" name="role" value="guest">{{ t('Return to guest view','Volver a la vista de visitante') }}</button></form>{% endif %}
+{% endblock %}

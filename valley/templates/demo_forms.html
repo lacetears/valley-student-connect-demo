@@ -1,0 +1,7 @@
+{% macro role_switch(target, label) %}
+<form method="post" action="{{ url_for('change_role') }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="next" value="support">
+  <button class="button primary" name="role" value="{{ target }}">{{ label }}</button>
+</form>
+{% endmacro %}

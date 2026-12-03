@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from 'demo_forms.html' import role_switch with context %}
+{% block title %}{{ t('Try the demo','Probar la demostración') }}{% endblock %}
+{% block crumb %}{{ t('Demo guide','Guía de demostración') }}{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <div>
+    <h1>{{ t('Try the demo','Probar la demostración') }}</h1>
+    <p>{{ t('Explore a fictional campus, then follow a transportation request from submission to resolution.', 'Explora un plantel ficticio y sigue una solicitud de transporte desde el envío hasta su resolución.') }}</p>
+  </div>
+</div>
+<ol class="card-grid demo-steps">
+  <li class="panel resource-card">
+    <h2>{{ t('Explore campus attendance','Explora la asistencia de un plantel') }}</h2>
+    <p>{{ t('Open Palma Ridge Middle’s October 2025 dashboard. Change the campus or reporting period to see how the metrics respond.', 'Abre el panel de octubre de 2025 de Palma Ridge Middle. Cambia el plantel o el período para ver cómo cambian las métricas.') }}</p>
+    <a class="button outline" href="{{ url_for('home', campus=2, month='2025-10') }}">{{ t('View filtered attendance','Ver asistencia filtrada') }}</a>
+  </li>
+  <li class="panel resource-card">
+    <h2>{{ t('Submit a family request','Envía una solicitud familiar') }}</h2>
+    <p>{{ t('As a family, choose VSC-2001 and Transportation, then submit. The newest request appears at the top of the list.', 'Como familia, elige VSC-2001 y Transporte, y envía la solicitud. La más reciente aparece al principio de la lista.') }}</p>
+    {{ role_switch('family', t('Continue as family','Continuar como familia')) }}
+  </li>
+  <li class="panel resource-card">
+    <h2>{{ t('Review and resolve it','Revisa y resuelve la solicitud') }}</h2>
+    <p>{{ t('Switch to school staff from the support page. Start review on your request, resolve it, and open its timeline. Switch back to family to see the result.', 'Cambia a personal escolar desde la página de apoyo. Inicia la revisión, resuelve la solicitud y abre su historial. Vuelve a familia para ver el resultado.') }}</p>
+    {{ role_switch('staff', t('Continue as school staff','Continuar como personal escolar')) }}
+  </li>
+</ol>
+{% endblock %}

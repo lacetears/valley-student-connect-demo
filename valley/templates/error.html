@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Page unavailable','Página no disponible') }}{% endblock %}
+{% block crumb %}{{ t('Page unavailable','Página no disponible') }}{% endblock %}
+{% block content %}
+<section class="panel error-page"><p class="eyebrow">{{ code }}</p><h1>{{ t('Page unavailable','Página no disponible') }}</h1><p>{{ message }}</p><a class="button primary" href="{{ url_for('accounts') if code == 403 else url_for('home') }}">{{ t('Choose demo role','Elegir rol de prueba') if code == 403 else t('Back to overview','Volver al resumen') }}</a></section>
+{% endblock %}

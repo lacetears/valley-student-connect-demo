@@ -1,0 +1,57 @@
+{% set labels = {
+'food': t('Food assistance','Asistencia alimentaria'), 'transport': t('Transportation','Transporte'),
+'learning': t('Academic support','Apoyo académico'), 'wellness': t('Family wellness','Bienestar familiar'),
+'open': t('Open','Abierta'), 'review': t('In review','En revisión'), 'resolved': t('Resolved','Resuelta'),
+'family': t('Family','Familia'), 'staff': t('School staff','Personal escolar'),
+'admin': t('Administrator','Administración'), 'guest': t('Guest','Visitante')} %}
+{% set navigation = [
+('home', '▦', t('Overview','Resumen')), ('report', '▤', t('Chronic absenteeism','Ausentismo crónico')),
+('resources', '▧', t('Family resources','Recursos familiares')), ('support', '□', t('Support requests','Solicitudes de apoyo'))] %}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} | Valley Student Connect</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">{{ t('Skip to content','Ir al contenido') }}</a>
+<aside class="sidebar">
+  <a class="brand" href="{{ url_for('home') }}">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span>Valley Student<br>Connect</span>
+  </a>
+  <nav aria-label="{{ t('Main navigation','Navegación principal') }}">
+    <div class="nav-group">{{ t('ATTENDANCE','ASISTENCIA') }}</div>
+    {% for endpoint, icon, label in navigation %}
+      {% if loop.index == 3 %}<div class="nav-group">{{ t('FAMILY SUPPORT','APOYO FAMILIAR') }}</div>{% endif %}
+      {% set target = 'accounts' if (endpoint == 'report' and role not in ['staff','admin']) or (endpoint == 'support' and not role) else endpoint %}
+      <a class="nav-link" href="{{ url_for(target, next=endpoint) if target == 'accounts' else url_for(target) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}><span aria-hidden="true">{{ icon }}</span>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="project-note"><span aria-hidden="true">◈</span><div><strong>{{ t('Demonstration workspace','Entorno de demostración') }}</strong><small>{{ t('Synthetic data only','Solo datos sintéticos') }}</small></div></div>
+  </div>
+</aside>
+<div class="workspace">
+  <header class="topbar">
+    <div class="breadcrumb"><span>{{ t('Workspace','Espacio de trabajo') }}</span><span aria-hidden="true">/</span><strong>{% block crumb %}{% endblock %}</strong></div>
+    <div class="top-actions">
+      <form method="post" action="{{ url_for('language') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="page" value="{{ request.endpoint or 'home' }}">
+        {% for key in ['campus','month','q','category','status','next'] %}{% if key in request.args %}<input type="hidden" name="{{ key }}" value="{{ request.args[key][:80] }}">{% endif %}{% endfor %}
+        <button class="button language" name="lang" value="{{ 'es' if lang == 'en' else 'en' }}" lang="{{ 'es' if lang == 'en' else 'en' }}">{{ 'Español' if lang == 'en' else 'English' }}</button>
+      </form>
+      <a class="account-link" href="{{ url_for('accounts') }}"><span class="avatar" aria-hidden="true">{{ labels[role or 'guest'][0] }}</span><span>{{ labels[role or 'guest'] }}<small>{{ t('Demo access','Acceso de prueba') }}</small></span></a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    {% for message in get_flashed_messages() %}<p class="flash" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+    <footer>{{ t('Independent demonstration for the Rio Grande Valley. No affiliation with McAllen ISD.', 'Demostración independiente para el Valle del Río Grande. Sin afiliación con McAllen ISD.') }}</footer>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% from 'filters.html' import attendance_filters %}
+{% block title %}{{ t('Attendance overview','Resumen de asistencia') }}{% endblock %}
+{% block crumb %}{{ t('Overview','Resumen') }}{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <div><p class="eyebrow">{{ t('DISTRICT INSIGHTS','INDICADORES DEL DISTRITO') }}</p><h1>{{ t('Attendance overview','Resumen de asistencia') }}</h1><p>{{ t('Monitor attendance patterns and identify where students may need support.','Consulta los patrones de asistencia e identifica dónde se necesita apoyo.') }}</p></div>
+  <div class="page-actions"><a class="button outline" href="{{ url_for('report', campus=campus, month=month) if role in ['staff','admin'] else url_for('accounts', next='report') }}">{{ t('View chronic report','Ver informe de ausentismo') }}</a>
+  <a class="button primary" href="{{ url_for('guide') }}">{{ t('Try the demo','Probar la demostración') }}</a></div>
+</div>
+<form class="filters" method="get">
+  {{ attendance_filters(t, lang, campus, month, campuses, months) }}
+  <button class="button primary">{{ t('Apply filters','Aplicar filtros') }}</button>
+  {% if campus or month %}<a class="button" href="{{ url_for('home') }}">{{ t('Reset','Restablecer') }}</a>{% endif %}
+</form>
+<section class="metrics" aria-label="{{ t('Attendance indicators','Indicadores de asistencia') }}">
+  <article class="metric"><span class="metric-icon teal" aria-hidden="true">◷</span><h2>{{ t('Attendance rate','Tasa de asistencia') }}</h2><strong>{{ '%.1f%%'|format(rate) if rate is not none else '—' }}</strong><p>{{ t('Share of enrolled days attended','Proporción de días con asistencia') }}</p></article>
+  <article class="metric"><span class="metric-icon blue" aria-hidden="true">▦</span><h2>{{ t('Students enrolled','Estudiantes inscritos') }}</h2><strong>{{ '{:,}'.format(count) }}</strong><p>{{ t('Across selected campuses','En los planteles seleccionados') }}</p></article>
+  <article class="metric"><span class="metric-icon amber" aria-hidden="true">◈</span><h2>{{ t('Chronically absent','Ausentismo crónico') }}</h2><strong>{{ '%.1f%%'|format(100 * chronic / count) if count else '—' }}</strong><p>{{ chronic }} {{ t('students missed at least 10% of days','estudiantes faltaron al menos al 10% de los días') }}</p></article>
+  <article class="metric"><span class="metric-icon violet" aria-hidden="true">▥</span><h2>{{ t('Campuses represented','Planteles representados') }}</h2><strong>{{ ranked|length }}</strong><p>{{ t('With attendance records','Con registros de asistencia') }}</p></article>
+</section>
+<div class="charts">
+  <section class="panel trend">
+    <div class="panel-heading"><h2>{{ t('Attendance trend','Tendencia de asistencia') }}</h2><p>{{ t('Monthly attendance through the selected period','Asistencia mensual hasta el período seleccionado') }}</p></div>
+    <div class="legend"><i></i>{{ t('Attendance rate','Tasa de asistencia') }}</div>
+    {% if trend %}
+    <canvas id="trend-chart" aria-hidden="true" hidden></canvas>
+    <details id="trend-data" open><summary>{{ t('Monthly values','Valores mensuales') }}</summary>
+      <table><thead><tr><th scope="col">{{ t('Month','Mes') }}</th><th scope="col">{{ t('Attendance','Asistencia') }}</th></tr></thead>
+      <tbody>{% for key, value in trend %}<tr data-rate="{{ '%.2f'|format(value) }}"><th scope="row">{{ months[key][lang == 'es'] }}</th><td>{{ '%.2f%%'|format(value) }}</td></tr>{% endfor %}</tbody></table>
+    </details>
+    {% else %}<p>{{ t('No attendance records found.','No se encontraron registros de asistencia.') }}</p>{% endif %}
+  </section>
+  <section class="panel campus-panel">
+    <div class="panel-heading"><h2>{{ t('Campus comparison','Comparación de planteles') }}</h2><p>{{ t('Attendance rate by campus','Tasa de asistencia por plantel') }}</p></div>
+    <ul class="campus-list">
+      {% for name, students, percentage in ranked %}<li>
+        <div><strong>{{ name }}</strong><b>{{ '%.1f%%'|format(percentage) }}</b></div>
+        <progress max="100" value="{{ percentage }}" aria-label="{{ name }} {{ t('attendance','asistencia') }}"></progress>
+        <small>{{ students }} {{ t('students','estudiantes') }}</small>
+      </li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<section class="info-strip"><span class="metric-icon teal" aria-hidden="true">i</span><div><h2>{{ t('About this workspace','Acerca de este espacio') }}</h2><p>{{ t('The dashboard uses fictional campuses and synthetic attendance records modeled on a Rio Grande Valley school setting.', 'El panel usa planteles ficticios y registros de asistencia sintéticos inspirados en el entorno escolar del Valle del Río Grande.') }}</p></div></section>
+{% endblock %}
