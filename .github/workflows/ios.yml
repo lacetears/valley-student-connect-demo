@@ -11,6 +11,7 @@ on:
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Build for iPhone simulator
@@ -22,3 +23,17 @@ jobs:
         with:
           name: ValleyStudentConnect-iOS-Simulator
           path: ${{ runner.temp }}/valley-ios/ValleyStudentConnect.app
+      - name: Launch on an iPhone simulator
+        run: |
+          device="$(xcrun simctl list devices available --json | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for runtime, group in reversed(list(devices.items())) if "iOS" in runtime for d in group if d["name"].startswith("iPhone")))' )"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3
+          xcrun simctl install "$device" "$RUNNER_TEMP/valley-ios/ValleyStudentConnect.app"
+          xcrun simctl launch "$device" com.lacetears.valleystudentconnect
+          sleep 20
+          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/valley-launch.png"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: ValleyStudentConnect-Launch-Screenshot
+          path: ${{ runner.temp }}/valley-launch.png

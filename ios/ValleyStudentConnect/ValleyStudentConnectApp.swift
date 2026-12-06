@@ -244,7 +244,27 @@ struct PortalView: View {
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.background)
+                    } else if !portal.hasLoaded {
+                        VStack(spacing: 16) {
+                            ProgressView().accessibilityLabel("Loading portal")
+                            Text("Opening Valley Student Connect").font(.headline)
+                            Text("The demo server may take a moment to start.")
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                            Button("Open offline practice") { showOffline = true }
+                                .buttonStyle(.bordered)
+                        }
+                        .padding(24)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.background)
                     }
+                }
+                .onAppear { portal.startIfNeeded() }
+                .task(id: portal.loading) {
+                    guard portal.loading else { return }
+                    try? await Task.sleep(for: .seconds(30))
+                    guard !Task.isCancelled else { return }
+                    portal.timeoutIfLoading()
                 }
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if portal.loading {
@@ -306,7 +326,9 @@ final class PortalSession: NSObject, ObservableObject, WKNavigationDelegate, WKU
     private static let host = "valley-student-connect.onrender.com"
     private static let home = URL(string: "https://valley-student-connect.onrender.com/")!
     let webView: WKWebView
-    @Published private(set) var loading = true
+    @Published private(set) var loading = false
+    @Published private(set) var hasLoaded = false
+    private var hasStarted = false
     @Published private(set) var canGoBack = false
     @Published private(set) var problem: String?
     @Published var export: PortalExport?
@@ -322,7 +344,26 @@ final class PortalSession: NSObject, ObservableObject, WKNavigationDelegate, WKU
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
+    }
+
+    func startIfNeeded() {
+        guard !hasStarted else { return }
+        hasStarted = true
         openHome()
+    }
+
+    func timeoutIfLoading() {
+        guard loading else { return }
+        webView.stopLoading()
+        loading = false
+        problem = "The live portal took too long to respond. Retry or open offline practice."
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        webView.stopLoading()
+        hasLoaded = false
+        loading = false
+        problem = "The portal view stopped. Try again to reopen it."
     }
 
     func openHome() { load(Self.home) }
@@ -331,7 +372,7 @@ final class PortalSession: NSObject, ObservableObject, WKNavigationDelegate, WKU
     private func load(_ url: URL) {
         problem = nil
         loading = true
-        webView.load(URLRequest(url: url))
+        webView.load(URLRequest(url: url, timeoutInterval: 30))
     }
 
     func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction,
@@ -383,6 +424,7 @@ final class PortalSession: NSObject, ObservableObject, WKNavigationDelegate, WKU
 
     func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
         loading = false
+        hasLoaded = true
         problem = nil
         canGoBack = view.canGoBack
         if let url = view.url, url.host == Self.host { lastPage = url }
