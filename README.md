@@ -1,6 +1,6 @@
 # Valley Student Connect
 
-[Open the live demo](https://valley-student-connect.onrender.com/) · [Two-minute walkthrough](#try-the-demonstration)
+[Open the live demo](https://valley-student-connect.onrender.com/) · [Two-minute walkthrough](#try-the-demonstration) · [Native iPhone project](ios/)
 
 The free host can take a minute to wake up after inactivity. On iPhone, open the demo in Safari and choose Share → Add to Home Screen to launch it in standalone mode. The demo needs a connection to the server.
 

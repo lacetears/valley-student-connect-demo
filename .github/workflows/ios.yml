@@ -1,0 +1,24 @@
+name: Build iPhone demo
+on:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for iPhone simulator
+        run: |
+          xcodebuild -project ios/ValleyStudentConnect.xcodeproj -target ValleyStudentConnect \
+            -configuration Debug -sdk iphonesimulator \
+            CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/valley-ios" build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ValleyStudentConnect-iOS-Simulator
+          path: ${{ runner.temp }}/valley-ios/ValleyStudentConnect.app
