@@ -1,8 +1,10 @@
 # Valley Student Connect for iPhone
 
-Native SwiftUI demonstration for iOS 17 or later. It runs locally, uses fictional
-information, and stores the sample ticket and timeline on the device. The app
-demonstrates the portal-access case from the web project.
+iPhone app for iOS 17 or later. It opens the full live Valley Student Connect portal
+in WebKit, including attendance, family resources, demo role switching, support requests,
+language switching, and CSV export. An Internet connection is required for the portal.
+The optional **Offline practice** action runs the fictional ticket exercise in SwiftUI
+and saves that exercise on the device. Offline tickets do not sync to the website.
 
 ## Run on a Mac
 
@@ -14,6 +16,10 @@ demonstrates the portal-access case from the web project.
 
 ## Walkthrough
 
+The main screen starts on the full attendance dashboard. Use **Try the demo** to
+follow the hosted workflow, or try the role switches and resources directly. From
+the navigation menu, choose **Offline practice** for the separate SwiftUI exercise.
+
 1. In **Family**, submit the sample ticket and open it.
 2. Return to the queue and switch to **School Staff**. Open that ticket.
 3. Compare the two fictional student IDs and confirm the match. Start review.
@@ -22,5 +28,4 @@ demonstrates the portal-access case from the web project.
    Relaunch the app to demonstrate persistence. Use **Reset** to start over.
 
 Role switching demonstrates the presentation and workflow under a local demo
-role. It does not authenticate a school account. The native demo is separate
-from the Flask service and does not sync records with it.
+role. It does not authenticate a school account. The live portal uses the hosted Flask service and its demo sessions.

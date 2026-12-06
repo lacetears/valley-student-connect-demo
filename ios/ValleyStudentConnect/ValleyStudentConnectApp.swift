@@ -1,10 +1,11 @@
 import SwiftUI
+import WebKit
 
 @main
 struct ValleyStudentConnectApp: App {
     var body: some Scene {
         WindowGroup {
-            SupportWorkspaceView()
+            PortalView()
                 .tint(Color(red: 0.20, green: 0.32, blue: 0.70))
         }
     }
@@ -216,5 +217,226 @@ struct TicketDetailView: View {
         }
         .navigationTitle("Portal access")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct PortalExport: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
+struct PortalView: View {
+    @StateObject private var portal = PortalSession()
+    @State private var showOffline = false
+
+    var body: some View {
+        NavigationStack {
+            PortalWebView(session: portal)
+                .overlay {
+                    if let problem = portal.problem {
+                        ContentUnavailableView {
+                            Label("Portal unavailable", systemImage: "wifi.exclamationmark")
+                        } description: {
+                            Text(problem)
+                        } actions: {
+                            Button("Try again") { portal.retry() }.buttonStyle(.borderedProminent)
+                            Button("Open offline practice") { showOffline = true }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.background)
+                    }
+                }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if portal.loading {
+                        ProgressView().progressViewStyle(.linear).accessibilityLabel("Loading portal")
+                    }
+                }
+                .navigationTitle("Valley Student Connect")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            portal.webView.goBack()
+                        } label: {
+                            Image(systemName: "chevron.backward")
+                        }
+                        .accessibilityLabel("Back")
+                        .disabled(!portal.canGoBack)
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu("Portal actions", systemImage: "ellipsis.circle") {
+                            Button("Dashboard", systemImage: "house") { portal.openHome() }
+                            Button("Reload", systemImage: "arrow.clockwise") { portal.retry() }
+                            Button("Offline practice", systemImage: "checklist") { showOffline = true }
+                        }
+                    }
+                }
+                .sheet(isPresented: $showOffline) {
+                    SupportWorkspaceView()
+                }
+                .sheet(item: $portal.export) { file in
+                    VStack(spacing: 16) {
+                        Text("Attendance report").font(.title2.bold())
+                        ShareLink(item: file.url) {
+                            Label("Share CSV", systemImage: "square.and.arrow.up")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Button("Done") { portal.export = nil }
+                    }
+                    .padding(24)
+                    .presentationDetents([.medium])
+                }
+                .alert("Download failed", isPresented: $portal.downloadFailed) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text("Try exporting the report again from the portal.")
+                }
+        }
+    }
+}
+
+struct PortalWebView: UIViewRepresentable {
+    @ObservedObject var session: PortalSession
+
+    func makeUIView(context: Context) -> WKWebView { session.webView }
+    func updateUIView(_ view: WKWebView, context: Context) {}
+}
+
+final class PortalSession: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+    private static let host = "valley-student-connect.onrender.com"
+    private static let home = URL(string: "https://valley-student-connect.onrender.com/")!
+    let webView: WKWebView
+    @Published private(set) var loading = true
+    @Published private(set) var canGoBack = false
+    @Published private(set) var problem: String?
+    @Published var export: PortalExport?
+    @Published var downloadFailed = false
+    private var exportPaths: [ObjectIdentifier: URL] = [:]
+    private var lastPage = PortalSession.home
+
+    override init() {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
+        webView = WKWebView(frame: .zero, configuration: config)
+        super.init()
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.allowsBackForwardNavigationGestures = true
+        openHome()
+    }
+
+    func openHome() { load(Self.home) }
+    func retry() { load(lastPage) }
+
+    private func load(_ url: URL) {
+        problem = nil
+        loading = true
+        webView.load(URLRequest(url: url))
+    }
+
+    func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = action.request.url, url.scheme == "https" else {
+            decisionHandler(.cancel)
+            return
+        }
+        guard url.host == Self.host else {
+            if action.navigationType == .linkActivated { UIApplication.shared.open(url) }
+            decisionHandler(.cancel)
+            return
+        }
+        if action.shouldPerformDownload {
+            decisionHandler(.download)
+        } else {
+            decisionHandler(.allow)
+        }
+    }
+
+    func webView(_ view: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url, url.scheme == "https" {
+            if url.host == Self.host { view.load(action.request) }
+            else if action.navigationType == .linkActivated { UIApplication.shared.open(url) }
+        }
+        return nil
+    }
+
+    func webView(_ view: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                 decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        let http = response.response as? HTTPURLResponse
+        if response.isForMainFrame, let code = http?.statusCode, (500...599).contains(code) {
+            loading = false
+            problem = "The demo server returned an error. It may be starting up. Try again in a moment."
+            decisionHandler(.cancel)
+        } else if response.response.url?.host == Self.host,
+                  http?.value(forHTTPHeaderField: "Content-Disposition")?.lowercased().hasPrefix("attachment") == true {
+            loading = false
+            decisionHandler(.download)
+        } else {
+            decisionHandler(.allow)
+        }
+    }
+
+    func webView(_ view: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        loading = true
+    }
+
+    func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
+        loading = false
+        problem = nil
+        canGoBack = view.canGoBack
+        if let url = view.url, url.host == Self.host { lastPage = url }
+    }
+
+    func webView(_ view: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        showNavigationFailure(error)
+    }
+
+    func webView(_ view: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        showNavigationFailure(error)
+    }
+
+    private func showNavigationFailure(_ error: Error) {
+        let failure = error as NSError
+        if failure.domain == NSURLErrorDomain && failure.code == NSURLErrorCancelled { return }
+        if failure.domain == "WebKitErrorDomain" && failure.code == 102 { return }
+        loading = false
+        canGoBack = webView.canGoBack
+        problem = "Check your connection and try reloading the live portal."
+    }
+
+    func webView(_ view: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func webView(_ view: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        loading = false
+        download.delegate = self
+    }
+
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
+                  suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+        guard response.url?.host == Self.host, response.mimeType == "text/csv" else {
+            downloadFailed = true
+            completionHandler(nil)
+            return
+        }
+        let path = FileManager.default.temporaryDirectory
+            .appendingPathComponent("attendance-\(UUID().uuidString).csv")
+        exportPaths[ObjectIdentifier(download)] = path
+        completionHandler(path)
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        if let path = exportPaths.removeValue(forKey: ObjectIdentifier(download)) {
+            export = PortalExport(url: path)
+        }
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        if let path = exportPaths.removeValue(forKey: ObjectIdentifier(download)) {
+            try? FileManager.default.removeItem(at: path)
+        }
+        downloadFailed = true
     }
 }
