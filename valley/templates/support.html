@@ -18,23 +18,29 @@
 </form></section>
 {% endif %}
 <form class="filters" method="get">
-<label>{{ t('Student ID or campus','ID del estudiante o plantel') }}<input type="search" name="q" value="{{ q }}" maxlength="80" placeholder="VSC-1001"></label>
+<label>{{ t('Ticket #, student ID, or campus','Número de solicitud, ID del estudiante o plantel') }}<input type="search" name="q" value="{{ q }}" maxlength="80" placeholder="VSC-1001"></label>
 <label>{{ t('Status','Estado') }}<select name="status"><option value="">{{ t('All statuses','Todos los estados') }}</option>
 {% for key in ['open','review','resolved'] %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ labels[key] }}</option>{% endfor %}
 </select></label><button class="button primary">{{ t('Apply filters','Aplicar filtros') }}</button>
 {% if q or status %}<a class="button" href="{{ url_for('support') }}">{{ t('Reset','Restablecer') }}</a>{% endif %}
 </form>
 <section class="panel"><div class="panel-heading"><h2>{{ t('Request history','Historial de solicitudes') }}</h2><p>{{ rows|length }} {{ t('matching requests','solicitudes encontradas') }}</p></div>
-{% if rows %}<div class="table-scroll" tabindex="0" role="region" aria-label="{{ t('Request history','Historial de solicitudes') }}"><table>
+{% if rows %}<div class="table-scroll" tabindex="0" role="region" aria-label="{{ t('Request history','Historial de solicitudes') }}"><table class="support-ticket-table">
 <thead><tr>{% for label in [t('Request','Solicitud'),t('Demo student','Estudiante de prueba'),t('Category','Categoría'),t('Status','Estado'),t('Status history','Historial de estados')] %}<th scope="col">{{ label }}</th>{% endfor %}{% if role != 'family' %}<th scope="col">{{ t('Action','Acción') }}</th>{% endif %}</tr></thead>
-<tbody>{% for row in rows %}<tr><th scope="row">#{{ row.id }}</th><td>VSC-{{ row.student_id }}</td><td>{{ labels[row.category] }}</td><td><span class="badge {{ {'open':'amber','review':'blue','resolved':'teal'}[row.status] }}">{{ labels[row.status] }}</span></td>
+<tbody>{% for row in rows %}<tr><th scope="row">#{{ row.id }}</th><td>VSC-{{ row.student_id }}</td><td>{{ labels[row.category] }}{% if row.category == 'portal_access' %}<br><small>{{ t('School technology','Tecnología escolar') }}</small><p>{{ t('Can sign in, but attendance is missing.','Puede iniciar sesión, pero no ve la asistencia.') }}</p>{% endif %}</td><td><span class="badge {{ {'open':'amber','review':'blue','resolved':'teal'}[row.status] }}">{{ labels[row.status] }}</span></td>
 <td>
   <details class="request-timeline">
     <summary aria-label="{{ t('Status history for request','Historial de estados de la solicitud') }} #{{ row.id }}">{{ t('View timeline','Ver historial') }}</summary>
     <ol>
       <li>{{ t('Submitted','Enviada') }} <time datetime="{{ row.created.isoformat() }}Z">{{ row.created.strftime('%Y-%m-%d %H:%M:%S') }} UTC</time></li>
       {% for event in row.events %}
-      <li>{{ labels[event.status] }} <time datetime="{{ event.recorded_at.isoformat() }}Z">{{ event.recorded_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC</time></li>
+      <li>{{ labels[event.status] }} <time datetime="{{ event.recorded_at.isoformat() }}Z">{{ event.recorded_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC</time>
+        {% if row.category == 'portal_access' and event.status == 'review' and role != 'family' %}
+        <small>{{ t('Internal check: confirmed the demo student assignment.','Verificación interna: se confirmó la asignación del estudiante de prueba.') }}</small>
+        {% elif row.category == 'portal_access' and event.status == 'resolved' %}
+        <small>{{ t('Resolution: verified that attendance is visible in the simulated family view.','Resolución: se verificó que la asistencia es visible en la vista familiar simulada.') }}</small>
+        {% endif %}
+      </li>
       {% endfor %}
     </ol>
     {% set recorded_statuses = row.events | map(attribute='status') | list %}
@@ -43,6 +49,12 @@
     {% endif %}
   </details>
 </td>
-{% if role != 'family' %}<td>{% if row.status in steps %}<form method="post" action="{{ url_for('advance_request', request_id=row.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="{{ row.status }}"><button class="button outline" aria-describedby="request-{{ row.id }}">{{ t('Start review','Iniciar revisión') if row.status == 'open' else t('Resolve','Resolver') }}</button><span class="visually-hidden" id="request-{{ row.id }}">{{ t('Request','Solicitud') }} #{{ row.id }}</span></form>{% else %}—{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+{% if role != 'family' %}<td>{% if row.status in steps %}<form method="post" action="{{ url_for('advance_request', request_id=row.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="{{ row.status }}">
+{% if row.category == 'portal_access' %}
+  <p class="case-prompt">{{ t('Simulated finding: check that the family profile points to', 'Hallazgo simulado: comprueba que el perfil familiar corresponde a') if row.status == 'open' else t('Simulated follow-up: confirm that attendance is visible for', 'Seguimiento simulado: confirma que la asistencia es visible para') }} VSC-{{ row.student_id }}.</p>
+  <label class="support-check"><input type="checkbox" name="verification" required value="{{ 'assignment_checked' if row.status == 'open' else 'family_view_verified' }}">
+    {{ t('I checked the student assignment in this scenario.','Verifiqué la asignación del estudiante en este caso.') if row.status == 'open' else t('I verified the simulated family view.','Verifiqué la vista familiar simulada.') }}
+  </label>
+{% endif %}<button class="button outline" aria-describedby="request-{{ row.id }}">{{ t('Start review','Iniciar revisión') if row.status == 'open' else t('Resolve','Resolver') }}</button><span class="visually-hidden" id="request-{{ row.id }}">{{ t('Request','Solicitud') }} #{{ row.id }}</span></form>{% else %}—{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>
 {% else %}<p>{{ t('No requests match these filters.','Ninguna solicitud coincide con estos filtros.') }}</p>{% endif %}</section>
 {% endblock %}

@@ -1,5 +1,6 @@
 {% set labels = {
 'food': t('Food assistance','Asistencia alimentaria'), 'transport': t('Transportation','Transporte'),
+'portal_access': t('Portal access','Acceso al portal'),
 'learning': t('Academic support','Apoyo académico'), 'wellness': t('Family wellness','Bienestar familiar'),
 'open': t('Open','Abierta'), 'review': t('In review','En revisión'), 'resolved': t('Resolved','Resuelta'),
 'family': t('Family','Familia'), 'staff': t('School staff','Personal escolar'),
@@ -12,6 +13,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#202e69">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="{{ url_for('static', filename='app.webmanifest') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='app-icon-192.png') }}">
 <title>{% block title %}{% endblock %} | Valley Student Connect</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>

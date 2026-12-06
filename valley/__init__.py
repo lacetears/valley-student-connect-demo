@@ -16,7 +16,8 @@ from .demo import MONTHS, RESOURCES, initialize
 from .models import Campus, RequestStatusEvent, Student, SupportRequest, db
 
 ROLES = ('family', 'staff', 'admin')
-CATEGORIES = ('food', 'transport', 'learning', 'wellness')
+CATEGORIES = ('food', 'transport', 'learning', 'wellness', 'portal_access')
+PORTAL_CHECKS = {'open': 'assignment_checked', 'review': 'family_view_verified'}
 STEPS = {'open': 'review', 'review': 'resolved'}
 DEMO_STUDENTS = (1001, 2001, 3001)
 
@@ -201,7 +202,7 @@ def create_app(config=None):
         if status in ('open', 'review', 'resolved'):
             query = query.where(SupportRequest.status == status)
         rows = [row for row in db.session.scalars(query)
-                if q.casefold() in f'VSC-{row.student_id} {row.student.campus.name}'.casefold()]
+                if q.casefold() in f'#{row.id} VSC-{row.student_id} {row.student.campus.name}'.casefold()]
         return render_template('support.html', rows=rows, status=status, q=q,
                                students=DEMO_STUDENTS if role_is_family else ())
 
@@ -224,9 +225,16 @@ def create_app(config=None):
         if previous not in STEPS:
             abort(400)
         new_status = STEPS[previous]
-        row = db.session.execute(update(SupportRequest).where(
+        conditions = (
             SupportRequest.id == request_id, SupportRequest.workspace == session['workspace'],
-            SupportRequest.status == previous).values(status=new_status))
+            SupportRequest.status == previous,
+        )
+        category = db.session.scalar(select(SupportRequest.category).where(*conditions))
+        if category is None:
+            abort(409)
+        if category == 'portal_access' and request.form.get('verification') != PORTAL_CHECKS[previous]:
+            abort(400)
+        row = db.session.execute(update(SupportRequest).where(*conditions).values(status=new_status))
         if row.rowcount != 1:
             abort(409)
         db.session.add(RequestStatusEvent(request_id=request_id, status=new_status))

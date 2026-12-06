@@ -6,7 +6,7 @@
 <div class="page-intro">
   <div>
     <h1>{{ t('Try the demo','Probar la demostración') }}</h1>
-    <p>{{ t('Explore a fictional campus, then follow a transportation request from submission to resolution.', 'Explora un plantel ficticio y sigue una solicitud de transporte desde el envío hasta su resolución.') }}</p>
+    <p>{{ t('Explore a fictional campus, then follow a portal access ticket from submission to resolution.', 'Explora un plantel ficticio y sigue una solicitud de acceso al portal desde el envío hasta su resolución.') }}</p>
   </div>
 </div>
 <ol class="card-grid demo-steps">
@@ -17,12 +17,12 @@
   </li>
   <li class="panel resource-card">
     <h2>{{ t('Submit a family request','Envía una solicitud familiar') }}</h2>
-    <p>{{ t('As a family, choose VSC-2001 and Transportation, then submit. The newest request appears at the top of the list.', 'Como familia, elige VSC-2001 y Transporte, y envía la solicitud. La más reciente aparece al principio de la lista.') }}</p>
+    <p>{{ t('As a family, choose VSC-2001 and Portal access, then submit. The fictional parent can sign in but cannot see the student’s attendance. The newest request appears at the top of the list.', 'Como familia, elige VSC-2001 y Acceso al portal, y envía la solicitud. La familia ficticia puede iniciar sesión, pero no ve la asistencia del estudiante. La más reciente aparece al principio de la lista.') }}</p>
     {{ role_switch('family', t('Continue as family','Continuar como familia')) }}
   </li>
   <li class="panel resource-card">
     <h2>{{ t('Review and resolve it','Revisa y resuelve la solicitud') }}</h2>
-    <p>{{ t('Switch to school staff from the support page. Start review on your request, resolve it, and open its timeline. Switch back to family to see the result.', 'Cambia a personal escolar desde la página de apoyo. Inicia la revisión, resuelve la solicitud y abre su historial. Vuelve a familia para ver el resultado.') }}</p>
+    <p>{{ t('Switch to school staff from the support page. Confirm the student assignment in the scripted case, then confirm the family view before resolving. Switch back to family to see the resolution.', 'Cambia a personal escolar desde la página de apoyo. Confirma la asignación del estudiante en el caso simulado y después verifica la vista familiar antes de resolver la solicitud. Vuelve a familia para ver el resultado.') }}</p>
     {{ role_switch('staff', t('Continue as school staff','Continuar como personal escolar')) }}
   </li>
 </ol>

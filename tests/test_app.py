@@ -132,3 +132,25 @@ class DemoTest(unittest.TestCase):
             self.assertLessEqual(events[0].recorded_at, events[1].recorded_at)
         self.select_role('guest')
         self.assertEqual(self.client.get('/support').status_code, 403)
+
+    def test_portal_ticket_requires_checks_and_hides_internal_note_from_family(self):
+        self.select_role('family')
+        self.assertEqual(self.post(self.client, '/support', student=2001, category='portal_access').status_code, 302)
+        with self.client.session_transaction() as state:
+            workspace = state['workspace']
+        with self.app.app_context():
+            ticket = db.session.scalar(select(SupportRequest).where(
+                SupportRequest.workspace == workspace, SupportRequest.category == 'portal_access'))
+            ticket_id = ticket.id
+        path = f'/support/{ticket_id}/advance'
+        self.assertEqual(self.post(self.client, path, status='open', verification='assignment_checked').status_code, 403)
+        self.select_role('staff')
+        self.assertEqual(self.post(self.client, path, status='open').status_code, 400)
+        self.assertEqual(self.post(self.client, path, status='open', verification='assignment_checked').status_code, 302)
+        self.assertEqual(self.post(self.client, path, status='review', verification='assignment_checked').status_code, 400)
+        self.assertIn('Internal check: confirmed', self.client.get('/support').text)
+        self.assertEqual(self.post(self.client, path, status='review', verification='family_view_verified').status_code, 302)
+        self.select_role('family')
+        result = self.client.get(f'/support?q=%23{ticket_id}&status=resolved').text
+        self.assertIn('Resolution: verified', result)
+        self.assertNotIn('Internal check: confirmed', result)

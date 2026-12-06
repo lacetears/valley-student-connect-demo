@@ -2,7 +2,7 @@
 
 [Open the live demo](https://valley-student-connect.onrender.com/) · [Two-minute walkthrough](#try-the-demonstration)
 
-The free host can take a minute to wake up after inactivity.
+The free host can take a minute to wake up after inactivity. On iPhone, open the demo in Safari and choose Share → Add to Home Screen to launch it in standalone mode. The demo needs a connection to the server.
 
 ![Attendance overview showing summary metrics, an attendance trend, and a campus comparison](docs/attendance-dashboard.png)
 
@@ -24,11 +24,11 @@ On Windows, activate the environment with `.venv\Scripts\activate` in Command Pr
 
 ## Try the demonstration
 
-Select **Try the demo** from the dashboard to follow a guided campus and transportation request scenario. Open **View timeline** on a support request to see when it was submitted, reviewed, or resolved.
+Select **Try the demo** from the dashboard to follow a guided campus and portal access ticket. Open **View timeline** on a support request to see when it was submitted, reviewed, or resolved.
 
 1. Open the **Overview** and filter by campus or month. Expand **Monthly values** for a table of the chart data.
 2. Choose **Family** in **Demo access**. Search **Family resources** by category or keyword and submit a **Support request** for an assigned fictional student.
-3. Switch to **School staff** in the same browser. Open **Chronic absenteeism** or advance a support request from **Open** to **In review** to **Resolved**.
+3. Switch to **School staff** in the same browser. For the scripted **Portal access** ticket, confirm the student assignment before review, then verify the simulated family view before resolving. Staff see the assignment check in the timeline, while families see the public resolution. The exercise records simulated checks and uses fictional students.
 4. Return to **Family** to see the status. Switch to **Administrator** to download the filtered chronic report as CSV.
 5. Use **Español** to switch the interface to Spanish. Report, resource, and queue filters are retained when switching languages.
 
